@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maglev – Het nieuwe certificaatproces</title>
+<style>
+  :root {
+    --geel: #FFC917; --blauw: #003082; --lichtblauw: #0063D3;
+    --donker: #070721; --groen: #009A42; --rood: #DB0029; --grijs: #F0F0F2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: "NS Sans", "Segoe UI", Arial, sans-serif; color: var(--donker); background: #fff; overflow-x: hidden; }
+
+  /* ---------- Navigatie ---------- */
+  nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 6vw; transition: background .3s, box-shadow .3s;
+  }
+  nav.scrolled { background: rgba(0,48,130,.95); box-shadow: 0 4px 20px rgba(0,0,0,.2); }
+  .logo { background: var(--geel); color: var(--blauw); font-weight: 900; padding: 6px 14px; border-radius: 6px; letter-spacing: 1px; }
+  nav ul { list-style: none; display: flex; gap: 28px; }
+  nav a { color: #fff; text-decoration: none; font-weight: 600; position: relative; }
+  nav a::after { content: ""; position: absolute; left: 0; bottom: -4px; width: 0; height: 3px; background: var(--geel); transition: width .3s; }
+  nav a:hover::after { width: 100%; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    min-height: 100vh; background: linear-gradient(135deg, var(--blauw) 0%, #001a4d 100%);
+    color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 6vw; position: relative; overflow: hidden;
+  }
+  .hero h1 { font-size: clamp(40px, 6vw, 84px); line-height: 1.05; max-width: 900px; animation: rise 1s ease-out both; }
+  .hero h1 span { color: var(--geel); }
+  .hero p { font-size: clamp(18px, 2vw, 24px); max-width: 640px; margin: 24px 0 40px; opacity: .9; animation: rise 1s .2s ease-out both; }
+  .btn {
+    display: inline-block; background: var(--geel); color: var(--blauw); font-weight: 700; padding: 16px 32px;
+    border-radius: 40px; text-decoration: none; animation: rise 1s .4s ease-out both; transition: transform .2s, box-shadow .2s;
+  }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,201,23,.4); }
+
+  /* Rijdende trein over het spoor */
+  .spoor { position: absolute; bottom: 70px; left: 0; right: 0; height: 6px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 30px, transparent 30px 50px); }
+  .trein { position: absolute; bottom: 76px; left: -260px; animation: rijden 9s linear infinite; }
+  .trein svg { width: 240px; height: 60px; }
+  .scroll-hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: #fff; opacity: .7; animation: bounce 2s infinite; font-size: 26px; }
+
+  /* Zwevende slotjes */
+  .slot { position: absolute; font-size: 28px; opacity: .12; animation: zweef 12s ease-in-out infinite; }
+
+  /* ---------- Secties ---------- */
+  section { padding: 110px 6vw; }
+  h2 { font-size: clamp(30px, 4vw, 48px); color: var(--blauw); margin-bottom: 16px; border-left: 10px solid var(--geel); padding-left: 20px; }
+  .intro { font-size: 20px; max-width: 760px; margin-bottom: 56px; color: #444; }
+
+  /* Reveal bij scrollen */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.zichtbaar { opacity: 1; transform: none; }
+
+  /* ---------- Processtappen (stations) ---------- */
+  .stations { display: flex; justify-content: space-between; position: relative; margin-top: 40px; }
+  .stations::before { content: ""; position: absolute; top: 34px; left: 5%; right: 5%; height: 8px; background: var(--grijs); border-radius: 4px; }
+  .lijn { position: absolute; top: 34px; left: 5%; height: 8px; width: 0; background: var(--blauw); border-radius: 4px; transition: width 2.5s ease-in-out; }
+  .stations.actief .lijn { width: 90%; }
+  .station { flex: 1; text-align: center; position: relative; z-index: 2; padding: 0 10px; }
+  .bol {
+    width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 50%; background: #fff; border: 8px solid var(--grijs);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; transition: border-color .4s, background .4s, transform .4s;
+  }
+  .stations.actief .station .bol { border-color: var(--blauw); background: var(--geel); transform: scale(1.08); }
+  .stations.actief .station:nth-child(2) .bol { transition-delay: .2s; }
+  .stations.actief .station:nth-child(3) .bol { transition-delay: .8s; }
+  .stations.actief .station:nth-child(4) .bol { transition-delay: 1.4s; }
+  .stations.actief .station:nth-child(5) .bol { transition-delay: 2s; }
+  .stations.actief .station:nth-child(6) .bol { transition-delay: 2.5s; }
+  .station h3 { color: var(--blauw); font-size: 19px; margin-bottom: 6px; }
+  .station p { font-size: 15px; color: #555; }
+
+  /* ---------- Kaarten ---------- */
+  .grijs { background: var(--grijs); }
+  .kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
+  .kaart {
+    background: #fff; border-radius: 18px; padding: 34px 28px; box-shadow: 0 6px 24px rgba(0,48,130,.08);
+    transition: transform .3s, box-shadow .3s; border-top: 6px solid var(--geel);
+  }
+  .kaart:hover { transform: translateY(-8px); box-shadow: 0 16px 40px rgba(0,48,130,.18); }
+  .kaart .icoon { font-size: 40px; margin-bottom: 16px; display: inline-block; transition: transform .4s; }
+  .kaart:hover .icoon { transform: rotate(-10deg) scale(1.2); }
+  .kaart h3 { color: var(--blauw); margin-bottom: 10px; font-size: 21px; }
+  .kaart p { color: #555; line-height: 1.5; }
+
+  /* ---------- Planning-tabel ---------- */
+  .tabs { display: flex; gap: 12px; margin-bottom: 30px; flex-wrap: wrap; }
+  .tab { border: 2px solid var(--blauw); background: #fff; color: var(--blauw); padding: 10px 22px; border-radius: 30px; font-weight: 700; cursor: pointer; transition: all .25s; }
+  .tab.actief, .tab:hover { background: var(--blauw); color: #fff; }
+  .rij {
+    display: grid; grid-template-columns: 1fr 180px 180px; align-items: center; background: #fff; border-radius: 12px;
+    padding: 18px 24px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.05); transition: transform .3s, opacity .3s;
+  }
+  .rij.kop { background: var(--blauw); color: #fff; font-weight: 700; }
+  .rij.verborgen { display: none; }
+  .rij:not(.kop):hover { transform: translateX(8px); }
+  .pill { justify-self: center; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 700; }
+  .ja { background: #E3F5EA; color: var(--groen); }
+  .nacht { background: #1b1b4a; color: var(--geel); }
+  .leeg { color: #bbb; justify-self: center; }
+
+  /* ---------- Workloads ---------- */
+  .workloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+  .workload { border-radius: 18px; padding: 36px 30px; color: #fff; position: relative; overflow: hidden; }
+  .workload::after { content: ""; position: absolute; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); right: -60px; top: -60px; transition: transform .6s; }
+  .workload:hover::after { transform: scale(2.5); }
+  .w1 { background: linear-gradient(135deg, var(--rood), #8f001b); }
+  .w2 { background: linear-gradient(135deg, var(--lichtblauw), var(--blauw)); }
+  .w3 { background: linear-gradient(135deg, var(--groen), #00602a); }
+  .workload h3 { font-size: 24px; margin-bottom: 10px; }
+  .workload .tag { display: inline-block; background: rgba(255,255,255,.2); padding: 4px 12px; border-radius: 20px; font-size: 13px; margin-bottom: 16px; }
+
+  /* ---------- Teller ---------- */
+  .tellers { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 30px; text-align: center; }
+  .teller .getal { font-size: 64px; font-weight: 900; color: var(--geel); }
+  .teller .label { color: #fff; font-size: 18px; opacity: .85; }
+  .donker { background: var(--blauw); }
+  .donker h2 { color: #fff; }
+
+  /* ---------- Footer ---------- */
+  footer { background: var(--donker); color: #fff; padding: 50px 6vw; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
+  footer a { color: var(--geel); }
+
+  /* ---------- Keyframes ---------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  @keyframes rijden { from { left: -260px; } to { left: 110%; } }
+  @keyframes bounce { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 10px); } }
+  @keyframes zweef { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-40px) rotate(15deg); } }
+
+  @media (max-width: 800px) {
+    nav ul { display: none; }
+    .stations { flex-direction: column; gap: 30px; }
+    .stations::before, .lijn { display: none; }
+    .rij { grid-template-columns: 1fr 90px 90px; font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <span class="logo">NS · Maglev</span>
+  <ul>
+    <li><a href="#proces">Proces</a></li>
+    <li><a href="#belangrijk">Belangrijk</a></li>
+    <li><a href="#planning">Planning</a></li>
+    <li><a href="#workloads">Workloads</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <span class="slot" style="top:15%;left:70%">🔒</span>
+  <span class="slot" style="top:35%;left:85%;animation-delay:-4s">🔐</span>
+  <span class="slot" style="top:60%;left:62%;animation-delay:-8s">📜</span>
+
+  <h1>Het nieuwe <span>certificaatproces</span>, op het juiste spoor</h1>
+  <p>Hoe Maglev certificaten aanvraagt, goedkeurt, uitrolt en intrekt, en wanneer we dat het liefst doen.</p>
+  <a class="btn" href="#proces">Bekijk het proces →</a>
+
+  <div class="spoor"></div>
+  <div class="trein">
+    <svg viewBox="0 0 240 60" aria-hidden="true">
+      <rect x="10" y="8" width="210" height="38" rx="14" fill="#FFC917"/>
+      <path d="M220 8 q20 0 20 30 v8 h-20z" fill="#FFC917"/>
+      <rect x="10" y="30" width="230" height="6" fill="#003082"/>
+      <g fill="#003082"><rect x="28" y="14" width="26" height="12" rx="3"/><rect x="64" y="14" width="26" height="12" rx="3"/><rect x="100" y="14" width="26" height="12" rx="3"/><rect x="136" y="14" width="26" height="12" rx="3"/><rect x="172" y="14" width="26" height="12" rx="3"/></g>
+      <g fill="#222"><circle cx="45" cy="50" r="7"/><circle cx="85" cy="50" r="7"/><circle cx="160" cy="50" r="7"/><circle cx="200" cy="50" r="7"/></g>
+    </svg>
+  </div>
+  <div class="scroll-hint">⌄</div>
+</header>
+
+<!-- PROCES -->
+<section id="proces">
+  <h2 class="reveal">Van aanvraag tot afronding</h2>
+  <p class="intro reveal">Elke aanvraag rijdt langs vaste stations. De voortgang is per ticket te volgen in de Maglev-portal.</p>
+
+  <div class="stations" id="stations">
+    <div class="lijn"></div>
+    <div class="station"><div class="bol">📝</div><h3>Aanvragen</h3><p>Via de Maglev-portal</p></div>
+    <div class="station"><div class="bol">✅</div><h3>Goedkeuren</h3><p>Controle van de aanvraag</p></div>
+    <div class="station"><div class="bol">⚙️</div><h3>Uitvoeren</h3><p>Taken draaien automatisch</p></div>
+    <div class="station"><div class="bol">🚀</div><h3>Uitrollen</h3><p>Op T, A en P</p></div>
+    <div class="station"><div class="bol">🏁</div><h3>Afgerond</h3><p>Nazorg en ticket sluiten</p></div>
+  </div>
+</section>
+
+<!-- BELANGRIJK -->
+<section id="belangrijk" class="grijs">
+  <h2 class="reveal">Wat voor ons belangrijk is</h2>
+  <p class="intro reveal">De basis voor een goede samenwerking.</p>
+  <div class="kaarten">
+    <div class="kaart reveal"><div class="icoon">⏱️</div><h3>Voorspelbaar</h3><p>Vaste doorlooptijden en duidelijke afspraken over wie wat doet.</p></div>
+    <div class="kaart reveal"><div class="icoon">🔔</div><h3>Op tijd gewaarschuwd</h3><p>Ruim van tevoren een melding vóórdat een certificaat verloopt.</p></div>
+    <div class="kaart reveal"><div class="icoon">📞</div><h3>Eén aanspreekpunt</h3><p>Een vast contact bij een storing of een verlopen certificaat.</p></div>
+    <div class="kaart reveal"><div class="icoon">🤖</div><h3>Automatisch</h3><p>Zo veel mogelijk via een API, zonder handwerk.</p></div>
+  </div>
+</section>
+
+<!-- PLANNING -->
+<section id="planning">
+  <h2 class="reveal">Wanneer doen we wat?</h2>
+  <p class="intro reveal">Een voorstel: wat kan overdag, en wat alleen 's nachts of in het weekend?</p>
+
+  <div class="tabs reveal">
+    <button class="tab actief" data-filter="alle">Alles</button>
+    <button class="tab" data-filter="dag">☀️ Overdag</button>
+    <button class="tab" data-filter="nacht">🌙 Nacht / weekend</button>
+  </div>
+
+  <div class="reveal">
+    <div class="rij kop"><span>Activiteit</span><span style="justify-self:center">Doordeweeks overdag</span><span style="justify-self:center">Nacht / weekend</span></div>
+    <div class="rij" data-type="dag"><span>Nieuw certificaat aanvragen of uitgeven</span><span class="pill ja">✔ Ja</span><span class="leeg">—</span></div>
+    <div class="rij" data-type="dag"><span>Certificaat vernieuwen op Test/Acceptatie</span><span class="pill ja">✔ Ja</span><span class="leeg">—</span></div>
+    <div class="rij" data-type="dag"><span>Vervangen op Productie zonder downtime (rolling)</span><span class="pill ja">✔ Ja</span><span class="leeg">—</span></div>
+    <div class="rij" data-type="dag"><span>Certificaat intrekken bij offboarding</span><span class="pill ja">✔ Ja</span><span class="leeg">—</span></div>
+    <div class="rij" data-type="nacht"><span>Vervangen op Productie met herstart of downtime</span><span class="leeg">—</span><span class="pill nacht">🌙 Ja</span></div>
+    <div class="rij" data-type="nacht"><span>Wijzigingen aan root-/intermediate-certificaat of keten</span><span class="leeg">—</span><span class="pill nacht">🌙 Met vooraankondiging</span></div>
+    <div class="rij" data-type="nacht"><span>Intrekken op actieve Productie-applicatie<br><small style="color:#DB0029">Bij een beveiligingsincident: direct</small></span><span class="leeg">—</span><span class="pill nacht">🌙 Ja</span></div>
+  </div>
+</section>
+
+<!-- WORKLOADS -->
+<section id="workloads" class="grijs">
+  <h2 class="reveal">Verschil per workload</h2>
+  <p class="intro reveal">Niet elke applicatie vraagt om dezelfde aanpak.</p>
+  <div class="workloads">
+    <div class="workload w1 reveal"><span class="tag">Hoog risico</span><h3>Bedrijfskritisch</h3><p>Klantgerichte workloads zoals reisinformatie of kaartverkoop. Wijzigingen op Productie alleen in een onderhoudsvenster.</p></div>
+    <div class="workload w2 reveal"><span class="tag">Gemiddeld risico</span><h3>Intern / niet-kritisch</h3><p>Interne applicaties en tooling. Wijzigingen overdag zijn prima.</p></div>
+    <div class="workload w3 reveal"><span class="tag">Laag risico</span><h3>Test &amp; Acceptatie</h3><p>Altijd mogelijk, zonder beperkingen.</p></div>
+  </div>
+</section>
+
+<!-- TELLERS (voorbeeldwaarden, aanpassen) -->
+<section class="donker">
+  <h2 class="reveal">In één oogopslag</h2>
+  <div class="tellers" style="margin-top:40px">
+    <div class="teller"><div class="getal" data-doel="5">0</div><div class="label">Stations per aanvraag</div></div>
+    <div class="teller"><div class="getal" data-doel="3">0</div><div class="label">Omgevingen (T · A · P)</div></div>
+    <div class="teller"><div class="getal" data-doel="100" data-suffix="%">0</div><div class="label">Volgbaar in de portal</div></div>
+  </div>
+</section>
+
+<footer>
+  <span class="logo">NS · Maglev</span>
+  <span>Vragen? Neem contact op met het Maglev-team, CCM.</span>
+</footer>
+
+<script>
+  // Navigatie krijgt achtergrond bij scrollen
+  const nav = document.getElementById('nav');
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 60));
+
+  // Elementen tonen zodra ze in beeld komen
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add(e.target.id === 'stations' ? 'actief' : 'zichtbaar');
+      if (e.target.classList.contains('getal')) tel(e.target);
+      io.unobserve(e.target);
+    });
+  }, { threshold: .3 });
+  document.querySelectorAll('.reveal, #stations, .getal').forEach((el, i) => {
+    if (el.classList.contains('reveal')) el.style.transitionDelay = (i % 4) * 0.1 + 's';
+    io.observe(el);
+  });
+
+  // Tellers optellen
+  function tel(el) {
+    const doel = +el.dataset.doel, suffix = el.dataset.suffix || '', start = performance.now();
+    (function stap(t) {
+      const p = Math.min((t - start) / 1500, 1);
+      el.textContent = Math.round(doel * (1 - Math.pow(1 - p, 3))) + suffix;
+      if (p < 1) requestAnimationFrame(stap);
+    })(start);
+  }
+
+  // Filter-tabs voor de planning
+  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('actief'));
+    tab.classList.add('actief');
+    const f = tab.dataset.filter;
+    document.querySelectorAll('.rij[data-type]').forEach(r =>
+      r.classList.toggle('verborgen', f !== 'alle' && r.dataset.type !== f));
+  }));
+</script>
+</body>
+</html>
